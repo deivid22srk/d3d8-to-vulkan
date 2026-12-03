@@ -102,3 +102,14 @@ Registro honesto do que foi feito, decisões tomadas e problemas encontrados.
 - `d8conv all` executado no jogo real (Madagascar): camada instalada na pasta
   do jogo, `vkdata/` gerado, 6 SPIR-V válidos, falsos positivos registrados
   honestamente no relatório.
+
+---
+
+## 2026-12-03 — Publicação
+
+- Repositório: **https://github.com/deivid22srk/d3d8-to-vulkan** (branch `main`,
+  tópicos: vulkan, direct3d8, d3d8, dxvk, d8vk, translation-layer).
+- Release **v0.1.0** publicada com os 4 pacotes de DLLs compiladas
+  (dxvk-3.2.0 x86/x64, d8vk-2.3.1 x86/x64) como assets.
+- Auditoria de segurança: nenhum token/credencial no histórico; nenhum arquivo
+  do jogo versionado (somente a fixture sintética de teste); remote limpo.
