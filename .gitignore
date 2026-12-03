@@ -1,0 +1,31 @@
+# Jogo baixado do usuário (nunca publicar)
+/game/
+game.7z
+game_download.bin
+
+# Clones externos e toolchains (fonte de referência, não fazem parte do repo)
+/src/
+/tools/
+/.wine/
+
+# Saídas de build/captura
+/build/
+/build32/
+/build64/
+/captures/
+/output/
+/out/
+*.dxvk-cache
+/vkdata/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Binários compilados (publicar como Release, não no código)
+/artifacts/
+*.dll
+*.exe
+
+# Sistema
+.DS_Store
+Thumbs.db
