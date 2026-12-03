@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "d8conv"
+version = "0.1.0"
+description = "Ferramenta de conversao D3D8 -> Vulkan de ponta a ponta (baseada em d8vk/DXVK)"
+requires-python = ">=3.9"
+dependencies = ["pefile>=2023.2.7"]
+
+[project.scripts]
+d8conv = "d8conv.main:main"
+
+[tool.setuptools.packages.find]
+include = ["d8conv*"]
