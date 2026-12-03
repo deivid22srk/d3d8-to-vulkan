@@ -330,10 +330,11 @@ def translate_vertex_shader8(
 
 
 def extract_shader_streams(data: bytes) -> List[Tuple[int, int]]:
-    """Varre dados binários procurando tokens de versão de shader SM1/2/3.
+    """Varre dados binários procurando tokens de versão de shader D3D8.
 
-    Retorna lista de (offset, token). Heurística conservadora: token de
-    versão válido seguido por token de instrução plausível.
+    Heurística conservadora: apenas SM1 (D3D8): vs_1_0/1_1 e ps_1_0..1_4,
+    seguidos de token de instrução plausível. Versões SM2/3 têm enumeração
+    própria e ficam fora do escopo D3D8.
     """
     found: List[Tuple[int, int]] = []
     if len(data) < 8:
@@ -343,7 +344,7 @@ def extract_shader_streams(data: bytes) -> List[Tuple[int, int]]:
         hi = tok & 0xFFFF0000
         major, minor = shader_version(tok)
         if hi == VS_VERSION or hi == PS_VERSION:
-            if 1 <= major <= 3 and (minor <= 255):
+            if major == 1 and minor <= 4:
                 nxt = struct.unpack_from("<I", data, off + 4)[0]
                 # primeiro token seguinte deve ser instrução (bit31=0) ou END
                 if not (nxt & 0x80000000) or nxt == D3DVS_END:

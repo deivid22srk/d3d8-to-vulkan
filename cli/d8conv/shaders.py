@@ -42,17 +42,17 @@ def find_native_tool(explicit: Optional[str] = None) -> Optional[str]:
 
 
 def read_shader_tokens(data: bytes, offset: int) -> List[int]:
-    """Lê um stream de shader a partir do offset até o token END (0x0000FFFF)."""
+    """Lê um stream de shader a partir do offset até o token END (0x0000FFFF).
+
+    Limita a 8192 tokens para evitar blobs gigantes de falsos positivos.
+    """
     tokens: List[int] = []
     pos = offset
-    while pos + 4 <= len(data):
+    while pos + 4 <= len(data) and len(tokens) < 8192:
         (tok,) = struct.unpack_from("<I", data, pos)
         tokens.append(tok)
         pos += 4
         if tok == 0x0000FFFF:
-            break
-        # limites de sanidade
-        if len(tokens) > 65536:
             break
     return tokens
 
@@ -89,6 +89,10 @@ def extract_shaders(root: str, out_dir: Path) -> List[dict]:
 
     for path in sorted(rootp.rglob("*")):
         if not path.is_file():
+            continue
+        name_lower = path.name.lower()
+        # ignora as DLLs da camada instalada por `install` (não são do jogo)
+        if name_lower in ("d3d8.dll", "d3d9.dll", "dxgi.dll"):
             continue
         suffix = path.suffix.lower()
         try:

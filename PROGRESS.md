@@ -53,16 +53,52 @@ Registro honesto do que foi feito, decisões tomadas e problemas encontrados.
 
 ---
 
-## 2026-12-03 — App de teste D3D8 e execução sobre Vulkan (Marco 2)
+## 2026-12-03 — App de teste D3D8 e execução sobre Vulkan (Marco 2/3)
 
-- App de teste próprio (`tests/testapp/`): C++ Win32 + D3D8, compila com llvm-mingw para x86 e x64.
-  - Enumera adaptadores, cria device, renderiza triângulo com função fixa (FVF XYZRHW+DIFFUSE), faz readback do backbuffer e grava BMP; modo shader (vs_1_1/ps_1_4) e modo textura também.
-- Execução sob Wine 11.23 wow64 + d3d8.dll do DXVK/d8vk + lavapipe + validation layers: **resultado registrado em docs/COMPATIBILITY.md**.
+- App de teste próprio (`tests/testapp/`): C++ Win32 + D3D8, compila com
+  llvm-mingw para x86 e x64 (sem linkar d3d8: LoadLibraryA/GetProcAddress).
+  - Enumera adaptadores, cria device, renderiza triângulo com função fixa
+    (FVF XYZRHW+DIFFUSE, culling off), faz readback do backbuffer
+    (`CopyRects` + `LockRect`) e grava frame.bmp.
+- **Executado com sucesso sob**: Wine 11.23 wow64 (64-bit) +
+  d3d8.dll/d3d9.dll/dxgi.dll do **DXVK 3.2.0 x64** + **lavapipe**
+  (Mesa 25.0.7, Vulkan 1.4.305, LLVM 19.1.7) via `VK_DRIVER_FILES`.
+  - Logs: IDirect3D8/Device8 criados, swapchain Vulkan
+    (`VK_FORMAT_B8G8R8A8_UNORM`), Present OK, pixel central correto.
+  - Evidência visual: `docs/evidence/triangle_ffp_dxvk_lavapipe.bmp`.
+- **Mesmo app validado com d8vk 2.3.1** (`docs/evidence/triangle_ffp_d8vk_lavapipe.bmp`).
+- Aprendizados: o DXVK reporta "AMD Radeon RX 6700 XT" fake no
+  `GetAdapterIdentifier` quando o device real é software ("D3D9: Hiding
+  actual GPU"); o DXVK 3.x usa o submódulo `dxbc-spirv` (sm3) como
+  compilador de shaders em runtime.
+- **Wine 32-bit no sandbox**: o build wow64 pré-compilado não consegue criar
+  processos 32-bit aqui (wineboot --init bloqueia no `rundll32` do wine.inf;
+  processos ficam em pipe_read sob seccomp). Reproduzido com dois builds
+  (base + staging). Execução do jogo x86 impossível NESTE ambiente;
+  documentado em docs/LIMITATIONS.md.
 
 ---
 
-## 2026-12-03 — CLI offline e vkdata (Marcos 6/7)
+## 2026-12-03 — CLI offline, d8spv e vkdata (Marcos 6/7)
 
-- CLI em Python (`cli/`) + conversor nativo C++ `d8spv` ligado à mesma biblioteca do DXVK (`dxbc-spirv`) para gerar SPIR-V idêntico ao do runtime.
-- Subcomandos: `analyze`, `install`, `shaders`, `capture`, `warmup`, `validate`, `all`.
-- Detalhes e limitações: `docs/VULKAN_DATA.md`, `docs/LIMITATIONS.md`, `docs/USAGE.md`.
+- **d8spv** (C++17/meson, host): liga à biblioteca `dxbc-spirv` (a MESMA do
+  runtime): `sm3::Converter` → `legalizeIr` → `LowerIoPass`
+  (`lowerLegacyBuiltInToCbv` para os 9 built-ins legacy — receita do tool
+  oficial `tools/dxbc_compiler.cpp`) → `SpirvBuilder` → `.spv`.
+- Bugs corrigidos na tradução D3D8→D3D9 em Python: swizzle nos bits 16-23
+  (não 24-31); campo alto do tipo de registrador é `(type >> 3)` nos bits
+  11-12; `D3DSIO_DEF = 81`, `D3DSIO_TEX = 66`, `D3DSIO_DCL = 31` (numeração
+  D3D9); o `SpirvBuilder` exige o lowering dos built-ins legacy antes.
+- **Validação**: vs_1_1 e ps_1_4 sintéticos passam no `spirv-val`; **6 shaders
+  ps_1.0 reais do Game.exe (Madagascar) convertidos e validados**.
+- CLI `d8conv`: 7 subcomandos; geração completa de `vkdata/` (shaders+manifest,
+  descriptor/pipeline layouts, 4 pipelines, samplers, formats, cache DXVK,
+  validation.log, report.md).
+- 13 testes pytest passando (incl. e2e do `all` na fixture sintética com PE
+  x86 real compilado pelo llvm-mingw).
+- Validation layers comprovadamente ativos: chamada propositalmente inválida
+  dispara `VUID-VkInstanceCreateInfo-sType-sType`; renderização do testapp
+  sob layers: **0 erros**.
+- `d8conv all` executado no jogo real (Madagascar): camada instalada na pasta
+  do jogo, `vkdata/` gerado, 6 SPIR-V válidos, falsos positivos registrados
+  honestamente no relatório.
